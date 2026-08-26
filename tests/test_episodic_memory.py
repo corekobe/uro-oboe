@@ -12,11 +12,11 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
 
 from episodic_memory import (
-    memory_store,
-    memory_recall_fuzzy,
-    memory_fetch,
-    memory_search_fts,
-    memory_stats,
+    episodic_store,
+    episodic_recall_fuzzy,
+    episodic_fetch,
+    episodic_search_fts,
+    episodic_stats,
 )
 
 
@@ -25,7 +25,7 @@ def test_basic_store_and_fetch():
     print("Testing basic store and fetch...")
 
     # Store a memory
-    result = memory_store(
+    result = episodic_store(
         text="Test memory for unit testing",
         tags=["test", "unit"],
         metadata={"source": "test_suite", "version": 1}
@@ -39,7 +39,7 @@ def test_basic_store_and_fetch():
     print(f"  Stored memory ID: {memory_id}")
 
     # Fetch it back
-    fetched = memory_fetch([memory_id])
+    fetched = episodic_fetch([memory_id])
     assert len(fetched["memories"]) == 1
     mem = fetched["memories"][0]
     assert mem["id"] == memory_id
@@ -67,19 +67,19 @@ def test_fuzzy_recall():
     ]
 
     for text in texts:
-        result = memory_store(text, tags=["test"])
+        result = episodic_store(text, tags=["test"])
         ids.append(result["id"])
 
     print(f"  Stored {len(ids)} memories")
 
     # Fuzzy recall
-    results = memory_recall_fuzzy("Japanese language preference", k=3, noise_ratio=0.0)
+    results = episodic_recall_fuzzy("Japanese language preference", k=3, noise_ratio=0.0)
     assert len(results["results"]) > 0
     print(f"  Found {len(results['results'])} results")
 
     # Check that the Japanese memory is in top results
     top_id = results["results"][0]["id"]
-    fetched = memory_fetch([top_id])
+    fetched = episodic_fetch([top_id])
     assert "Japanese" in fetched["memories"][0]["text"]
     print(f"  Top result: {fetched['memories'][0]['text'][:50]}...")
     print("  ✓ Fuzzy recall passed")
@@ -90,16 +90,16 @@ def test_noise_ratio():
     print("\nTesting noise_ratio...")
 
     # Store memories with different relevance
-    memory_store("Completely unrelated content about cooking recipes", tags=["noise_test"])
-    memory_store("Another unrelated memory about gardening tips", tags=["noise_test"])
-    memory_store("Target memory about machine learning embeddings", tags=["noise_test", "target"])
+    episodic_store("Completely unrelated content about cooking recipes", tags=["noise_test"])
+    episodic_store("Another unrelated memory about gardening tips", tags=["noise_test"])
+    episodic_store("Target memory about machine learning embeddings", tags=["noise_test", "target"])
 
     # Search with noise_ratio=0 (no noise)
-    results_clean = memory_recall_fuzzy("machine learning embeddings", k=2, noise_ratio=0.0, tags=["noise_test"])
+    results_clean = episodic_recall_fuzzy("machine learning embeddings", k=2, noise_ratio=0.0, tags=["noise_test"])
     print(f"  Clean results (noise_ratio=0): {len(results_clean['results'])}")
 
     # Search with noise_ratio=0.5 (50% noise)
-    results_noisy = memory_recall_fuzzy("machine learning embeddings", k=4, noise_ratio=0.5, tags=["noise_test"])
+    results_noisy = episodic_recall_fuzzy("machine learning embeddings", k=4, noise_ratio=0.5, tags=["noise_test"])
     print(f"  Noisy results (noise_ratio=0.5): {len(results_noisy['results'])}")
 
     # With noise, we should get more results (including lower scoring ones)
@@ -111,20 +111,20 @@ def test_tag_filtering():
     """Test tag filtering in fuzzy recall."""
     print("\nTesting tag filtering...")
 
-    memory_store("Memory with tag A only", tags=["tag_a"])
-    memory_store("Memory with tag B only", tags=["tag_b"])
-    memory_store("Memory with both tags", tags=["tag_a", "tag_b"])
+    episodic_store("Memory with tag A only", tags=["tag_a"])
+    episodic_store("Memory with tag B only", tags=["tag_b"])
+    episodic_store("Memory with both tags", tags=["tag_a", "tag_b"])
 
     # Filter by tag_a
-    results = memory_recall_fuzzy("memory", k=10, tags=["tag_a"])
+    results = episodic_recall_fuzzy("memory", k=10, tags=["tag_a"])
     for r in results["results"]:
-        fetched = memory_fetch([r["id"]])
+        fetched = episodic_fetch([r["id"]])
         assert "tag_a" in fetched["memories"][0]["tags"]
 
     # Filter by tag_b
-    results = memory_recall_fuzzy("memory", k=10, tags=["tag_b"])
+    results = episodic_recall_fuzzy("memory", k=10, tags=["tag_b"])
     for r in results["results"]:
-        fetched = memory_fetch([r["id"]])
+        fetched = episodic_fetch([r["id"]])
         assert "tag_b" in fetched["memories"][0]["tags"]
 
     print("  ✓ Tag filtering passed")
@@ -139,15 +139,15 @@ def test_fts_search():
     unique1 = f"fts_test_fox_{uuid.uuid4().hex[:8]}"
     unique2 = f"fts_test_cats_{uuid.uuid4().hex[:8]}"
 
-    memory_store(f"The quick brown {unique1} jumps over the lazy dog", tags=["fts_test"])
-    memory_store(f"A completely different sentence about {unique2}", tags=["fts_test"])
+    episodic_store(f"The quick brown {unique1} jumps over the lazy dog", tags=["fts_test"])
+    episodic_store(f"A completely different sentence about {unique2}", tags=["fts_test"])
 
-    results = memory_search_fts(unique1, k=5)
+    results = episodic_search_fts(unique1, k=5)
     assert len(results["memories"]) == 1
     assert unique1 in results["memories"][0]["text"]
     print(f"  Found: {results['memories'][0]['text']}")
 
-    results = memory_search_fts(unique2, k=5)
+    results = episodic_search_fts(unique2, k=5)
     assert len(results["memories"]) == 1
     assert unique2 in results["memories"][0]["text"]
     print(f"  Found: {results['memories'][0]['text']}")
@@ -159,7 +159,7 @@ def test_stats():
     """Test statistics endpoint."""
     print("\nTesting statistics...")
 
-    stats = memory_stats()
+    stats = episodic_stats()
     assert "total_memories" in stats
     assert "index_size" in stats
     assert "embedding_dim" in stats
@@ -175,7 +175,7 @@ def test_persistence():
     print("\nTesting persistence...")
 
     # Store a memory
-    result = memory_store("Persistence test memory", tags=["persist"])
+    result = episodic_store("Persistence test memory", tags=["persist"])
     memory_id = result["id"]
 
     # Create a new memory instance (simulating restart)

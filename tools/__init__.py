@@ -1,23 +1,19 @@
-"""
-Episodic Memory Tools for Hermes Agent
-
-Tool exports for the episodic-memory skill.
-"""
+"""Episodic Memory Skill - Tool exports"""
 
 from .episodic_memory import (
-    memory_store,
-    memory_recall_fuzzy,
-    memory_fetch,
-    memory_search_fts,
-    memory_delete,
-    memory_stats,
+    episodic_store,
+    episodic_recall_fuzzy,
+    episodic_fetch,
+    episodic_search_fts,
+    episodic_delete,
+    episodic_stats,
 )
 
 __all__ = [
-    "memory_store",
-    "memory_recall_fuzzy",
-    "memory_fetch",
-    "memory_search_fts",
-    "memory_delete",
-    "memory_stats",
+    "episodic_store",
+    "episodic_recall_fuzzy",
+    "episodic_fetch",
+    "episodic_search_fts",
+    "episodic_delete",
+    "episodic_stats",
 ]

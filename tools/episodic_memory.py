@@ -567,7 +567,7 @@ _memory = EpisodicMemory()
 
 
 # Tool functions for Hermes
-def memory_store(text: str, tags: List[str] = None, metadata: Dict = None, auto_tag: bool = False) -> Dict[str, Any]:
+def episodic_store(text: str, tags: List[str] = None, metadata: Dict = None, auto_tag: bool = False) -> Dict[str, Any]:
     """Store a new episodic memory.
 
     Args:
@@ -582,7 +582,7 @@ def memory_store(text: str, tags: List[str] = None, metadata: Dict = None, auto_
     return _memory.store(text, tags or [], metadata or {}, auto_tag=auto_tag)
 
 
-def memory_recall_fuzzy(query: str, k: int = 10, noise_ratio: float = 0.1,
+def episodic_recall_fuzzy(query: str, k: int = 10, noise_ratio: float = 0.1,
                         tags: List[str] = None, min_score: float = 0.0) -> Dict[str, Any]:
     """Fuzzy recall using 1-bit quantized binary HNSW index.
 
@@ -599,7 +599,7 @@ def memory_recall_fuzzy(query: str, k: int = 10, noise_ratio: float = 0.1,
     return _memory.recall_fuzzy(query, k, noise_ratio, tags or [], min_score)
 
 
-def memory_fetch(ids: List[int]) -> Dict[str, Any]:
+def episodic_fetch(ids: List[int]) -> Dict[str, Any]:
     """Fetch full memory records by IDs.
 
     Args:
@@ -611,7 +611,7 @@ def memory_fetch(ids: List[int]) -> Dict[str, Any]:
     return _memory.fetch(ids)
 
 
-def memory_delete(ids: List[int]) -> Dict[str, Any]:
+def episodic_delete(ids: List[int]) -> Dict[str, Any]:
     """Soft-delete memories by IDs (logical deletion, excluded from searches).
 
     Args:
@@ -623,7 +623,7 @@ def memory_delete(ids: List[int]) -> Dict[str, Any]:
     return _memory.delete(ids)
 
 
-def memory_search_fts(query: str, k: int = 10) -> Dict[str, Any]:
+def episodic_search_fts(query: str, k: int = 10) -> Dict[str, Any]:
     """Full-text search using SQLite FTS5.
 
     Args:
@@ -636,7 +636,7 @@ def memory_search_fts(query: str, k: int = 10) -> Dict[str, Any]:
     return _memory.search_fts(query, k)
 
 
-def memory_stats() -> Dict[str, Any]:
+def episodic_stats() -> Dict[str, Any]:
     """Get memory system statistics."""
     return _memory.get_stats()
 

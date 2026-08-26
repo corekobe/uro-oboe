@@ -33,23 +33,23 @@ pip install faiss-cpu sentence-transformers numpy
 skill_view(name='episodic-memory')
 
 # Store
-memory_store(text="User prefers Japanese responses", tags=["preference", "language"])
-memory_store(text="PHP async processing uses queues", auto_tag=True)  # → tags: ["php", "coding"]
+episodic_store(text="User prefers Japanese responses", tags=["preference", "language"])
+episodic_store(text="PHP async processing uses queues", auto_tag=True)  # → tags: ["php", "coding"]
 
 # Fuzzy recall with creative noise
-results = memory_recall_fuzzy(query="testing preferences", k=5, noise_ratio=0.2)
+results = episodic_recall_fuzzy(query="testing preferences", k=5, noise_ratio=0.2)
 
 # Fetch full records
-memories = memory_fetch(ids=[r["id"] for r in results["results"]])
+memories = episodic_fetch(ids=[r["id"] for r in results["results"]])
 
 # Exact keyword search
-fts_results = memory_search_fts(query="Ollama", k=3)
+fts_results = episodic_search_fts(query="Ollama", k=3)
 
 # Soft delete
-memory_delete(ids=[1, 2, 3])
+episodic_delete(ids=[1, 2, 3])
 
 # Statistics
-stats = memory_stats()
+stats = episodic_stats()
 ```
 
 ## Noise Ratio: The Creative Differentiator
@@ -69,8 +69,8 @@ noise_ratio=0.5  → Maximum serendipity
 
 ```python
 # Filter by tags at SQL level (fast)
-memory_recall_fuzzy(query="debugging", k=10, tags=["coding", "debug"])
-memory_recall_fuzzy(query="plot twist", k=10, tags=["novel", "structure"])
+episodic_recall_fuzzy(query="debugging", k=10, tags=["coding", "debug"])
+episodic_recall_fuzzy(query="plot twist", k=10, tags=["novel", "structure"])
 ```
 
 ## Auto-Tagging Domains

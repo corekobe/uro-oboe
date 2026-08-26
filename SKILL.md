@@ -6,12 +6,12 @@ author: Hermes Agent
 license: MIT
 tags: [memory, episodic, faiss, sqlite, vector-search, quantization]
 tools:
-  - memory_store
-  - memory_recall_fuzzy
-  - memory_fetch
-  - memory_search_fts
-  - memory_delete
-  - memory_stats
+  - episodic_store
+  - episodic_recall_fuzzy
+  - episodic_fetch
+  - episodic_search_fts
+  - episodic_delete
+  - episodic_stats
 requires:
   - faiss-cpu
   - sentence-transformers
@@ -68,7 +68,7 @@ A personal episodic memory system for Hermes Agent using:
 
 ## Tools
 
-### memory_store
+### episodic_store
 Store a new episodic memory.
 
 ```json
@@ -80,7 +80,7 @@ Store a new episodic memory.
 }
 ```
 
-### memory_recall_fuzzy
+### episodic_recall_fuzzy
 Fuzzy recall using 1-bit quantized binary HNSW index.
 
 ```json
@@ -93,7 +93,7 @@ Fuzzy recall using 1-bit quantized binary HNSW index.
 }
 ```
 
-### memory_fetch
+### episodic_fetch
 Fetch full memory records by IDs.
 
 ```json
@@ -102,7 +102,7 @@ Fetch full memory records by IDs.
 }
 ```
 
-### memory_search_fts
+### episodic_search_fts
 Full-text search using SQLite FTS5 (exact keyword/phrase matching).
 
 ```json
@@ -112,7 +112,7 @@ Full-text search using SQLite FTS5 (exact keyword/phrase matching).
 }
 ```
 
-### memory_delete
+### episodic_delete
 Soft-delete memories by IDs (logical deletion, excluded from searches).
 
 ```json
@@ -121,7 +121,7 @@ Soft-delete memories by IDs (logical deletion, excluded from searches).
 }
 ```
 
-### memory_stats
+### episodic_stats
 Get memory system statistics.
 
 ```json
@@ -163,10 +163,10 @@ stats = memory_stats()
 
 ## Tool JSON Schemas
 
-### memory_store
+### episodic_store
 ```json
 {
-  "name": "memory_store",
+  "name": "episodic_store",
   "description": "Store a new episodic memory with text, optional tags, metadata, and auto-tagging.",
   "parameters": {
     "type": "object",
@@ -181,10 +181,10 @@ stats = memory_stats()
 }
 ```
 
-### memory_recall_fuzzy
+### episodic_recall_fuzzy
 ```json
 {
-  "name": "memory_recall_fuzzy",
+  "name": "episodic_recall_fuzzy",
   "description": "Fuzzy recall using 1-bit quantized binary HNSW index with optional noise injection.",
   "parameters": {
     "type": "object",
@@ -200,10 +200,10 @@ stats = memory_stats()
 }
 ```
 
-### memory_fetch
+### episodic_fetch
 ```json
 {
-  "name": "memory_fetch",
+  "name": "episodic_fetch",
   "description": "Fetch full memory records by IDs including vectors and metadata.",
   "parameters": {
     "type": "object",
@@ -215,10 +215,10 @@ stats = memory_stats()
 }
 ```
 
-### memory_search_fts
+### episodic_search_fts
 ```json
 {
-  "name": "memory_search_fts",
+  "name": "episodic_search_fts",
   "description": "Full-text search using SQLite FTS5. Supports exact phrases, prefixes, AND/OR/NOT operators.",
   "parameters": {
     "type": "object",
@@ -231,10 +231,10 @@ stats = memory_stats()
 }
 ```
 
-### memory_delete
+### episodic_delete
 ```json
 {
-  "name": "memory_delete",
+  "name": "episodic_delete",
   "description": "Soft-delete memories by IDs (logical deletion, excluded from all searches).",
   "parameters": {
     "type": "object",
@@ -246,10 +246,10 @@ stats = memory_stats()
 }
 ```
 
-### memory_stats
+### episodic_stats
 ```json
 {
-  "name": "memory_stats",
+  "name": "episodic_stats",
   "description": "Get memory system statistics (active/deleted counts, index size, embedding config).",
   "parameters": {
     "type": "object",
