@@ -142,6 +142,21 @@ Ready-to-publish package: `episodic-memory.zip` (excludes runtime `data/`)
 skill_view(name='episodic-memory')
 ```
 
+## Installation
+
+### From GitHub Releases (recommended)
+1. Download `episodic-memory.zip` from [Releases](https://github.com/corekobe/episodic-memory-skill/releases)
+2. Extract to your Hermes skills directory:
+   - **Windows**: `%LOCALAPPDATA%\hermes\skills\personal-knowledge\episodic-memory\`
+   - **macOS/Linux**: `~/.hermes/skills/personal-knowledge/episodic-memory/`
+3. In Hermes: `skill_view(name='episodic-memory')`
+
+### From source
+```bash
+git clone https://github.com/corekobe/episodic-memory-skill.git
+# Move to skills directory as above
+```
+
 ## Requirements
 
 - Python 3.8+
