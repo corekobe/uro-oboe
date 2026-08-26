@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this format.
 
+## [0.2.1] - 2024-08-26
+
+### Breaking Changes
+- **Skill renamed**: `episodic-memory` → `uro-oboe` (うろ覚え)
+- **Tool namespace**: All tools prefixed with `episodic_*` to avoid collisions
+  - `memory_store` → `episodic_store`
+  - `memory_recall_fuzzy` → `episodic_recall_fuzzy`
+  - `memory_fetch` → `episodic_fetch`
+  - `memory_search_fts` → `episodic_search_fts`
+  - `memory_delete` → `episodic_delete`
+  - `memory_stats` → `episodic_stats`
+- **Installation path**: `skills/personal-knowledge/episodic-memory/` → `skills/personal-knowledge/uro-oboe/`
+- **GitHub repo**: `corekobe/episodic-memory-skill` → `corekobe/uro-oboe`
+
+### Updated
+- All documentation (README, guides, SKILL.md) reflects new names
+- Distribution package renamed to `uro-oboe.zip`
+
 ## [0.2.0] - 2024-08-25
 
 ### Added

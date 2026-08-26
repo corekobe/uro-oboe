@@ -1,10 +1,10 @@
 ---
-name: episodic-memory
-description: "Use when you need personal episodic memory with 1-bit FAISS."
+name: uro-oboe
+description: "Uro-oboe (うろ覚え): Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall."
 version: "0.2.0"
 author: Hermes Agent
 license: MIT
-tags: [memory, episodic, faiss, sqlite, vector-search, quantization]
+tags: [memory, episodic, faiss, sqlite, vector-search, quantization, fuzzy-recall, 1bit, hnsw]
 tools:
   - episodic_store
   - episodic_recall_fuzzy
@@ -31,9 +31,9 @@ metadata:
 - Two-stage retrieval: wide binary recall → precise float32 verification
 - Offline/local-first: no external API calls, all data stays in SQLite
 
-# Episodic Memory Skill
+# Uro-oboe Skill
 
-A personal episodic memory system for Hermes Agent using:
+**Uro-oboe (うろ覚え)** — A personal episodic memory system for Hermes Agent using:
 - **Embedding model**: `all-MiniLM-L6-v2` (384 dimensions)
 - **Quantization**: 1-bit sign-only `(vec > 0).astype('uint8')`
 - **Index**: `faiss.IndexBinaryHNSW` for fast fuzzy search
@@ -45,26 +45,26 @@ A personal episodic memory system for Hermes Agent using:
 
 ```
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────┐
-│  memory_store   │────▶│  SQLite + FAISS  │◀───│memory_fetch │
+│  episodic_store │────▶│  SQLite + FAISS  │◀───│episodic_fetch│
 └─────────────────┘     └──────────────────┘     └─────────────┘
                               │
                               ▼
                        ┌──────────────────┐
-                       │memory_recall_fuzz│
+                       │episodic_recall_fu│
                        │     (1-bit HNSW) │
                        └──────────────────┘
                               │
                               ▼
                        ┌──────────────────┐
-                       │ memory_search_fts│
+                       │episodic_search_ft│
                        │   (FTS5 exact)   │
                        └──────────────────┘
 ```
 
 ## Two-Stage Retrieval
 
-1. **Wide recall** (`memory_recall_fuzzy`): Binary HNSW index → candidate IDs + scores
-2. **Verification** (`memory_fetch`): Full float32 vectors / FTS5 text from SQLite → precise ranking
+1. **Wide recall** (`episodic_recall_fuzzy`): Binary HNSW index → candidate IDs + scores
+2. **Verification** (`episodic_fetch`): Full float32 vectors / FTS5 text from SQLite → precise ranking
 
 ## Tools
 
@@ -138,27 +138,27 @@ pip install faiss-cpu sentence-transformers numpy
 
 ```python
 # Store memories (keyword arguments, not dict)
-memory_store(text="User prefers Japanese responses", tags=["preference", "language"])
-memory_store(text="Project uses pytest with xdist", tags=["dev", "testing"])
+episodic_store(text="User prefers Japanese responses", tags=["preference", "language"])
+episodic_store(text="Project uses pytest with xdist", tags=["dev", "testing"])
 
 # Auto-tagging
-memory_store(text="PHPのLaravelで非同期処理を書く時はキューを使う", auto_tag=True)
+episodic_store(text="PHPのLaravelで非同期処理を書く時はキューを使う", auto_tag=True)
 # → tags: ["php", "coding"] automatically assigned
 
 # Fuzzy recall with creative noise
-results = memory_recall_fuzzy(query="testing preferences", k=5, noise_ratio=0.2)
+results = episodic_recall_fuzzy(query="testing preferences", k=5, noise_ratio=0.2)
 
 # Fetch full records
-memories = memory_fetch(ids=[r["id"] for r in results["results"]])
+memories = episodic_fetch(ids=[r["id"] for r in results["results"]])
 
 # Exact keyword search via FTS5
-fts_results = memory_search_fts(query="Ollama", k=3)
+fts_results = episodic_search_fts(query="Ollama", k=3)
 
 # Soft delete
-memory_delete(ids=[1, 2, 3])
+episodic_delete(ids=[1, 2, 3])
 
 # Statistics
-stats = memory_stats()
+stats = episodic_stats()
 ```
 
 ## Tool JSON Schemas

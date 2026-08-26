@@ -1,6 +1,6 @@
-# Episodic Memory Skill
+# Uro-oboe Skill
 
-Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall.
+**Uro-oboe (うろ覚え)** — Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall.
 
 ## Features
 
@@ -16,12 +16,12 @@ Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall
 
 | Tool | Purpose |
 |------|---------|
-| `memory_store` | Store text with tags, metadata, auto-tagging |
-| `memory_recall_fuzzy` | Fuzzy recall via 1-bit binary HNSW with noise injection |
-| `memory_fetch` | Fetch full records by IDs (vectors, metadata, text) |
-| `memory_search_fts` | Exact full-text search via SQLite FTS5 |
-| `memory_delete` | Soft-delete by IDs (excluded from all searches) |
-| `memory_stats` | System statistics |
+| `episodic_store` | Store text with tags, metadata, auto-tagging |
+| `episodic_recall_fuzzy` | Fuzzy recall via 1-bit binary HNSW with noise injection |
+| `episodic_fetch` | Fetch full records by IDs (vectors, metadata, text) |
+| `episodic_search_fts` | Exact full-text search via SQLite FTS5 |
+| `episodic_delete` | Soft-delete by IDs (excluded from all searches) |
+| `episodic_stats` | System statistics |
 
 ## Quick Start
 
@@ -29,8 +29,8 @@ Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall
 # Install dependencies
 pip install faiss-cpu sentence-transformers numpy
 
-# In Hermes (after placing skill in skills/personal-knowledge/episodic-memory/)
-skill_view(name='episodic-memory')
+# In Hermes (after placing skill in skills/personal-knowledge/uro-oboe/)
+skill_view(name='uro-oboe')
 
 # Store
 episodic_store(text="User prefers Japanese responses", tags=["preference", "language"])
@@ -130,30 +130,30 @@ Survives restarts. On startup: auto-verifies consistency (SQLite count = FAISS s
 
 ## Distribution
 
-Ready-to-publish package: `episodic-memory.zip` (excludes runtime `data/`)
+Ready-to-publish package: `uro-oboe.zip` (excludes runtime `data/`)
 
 ```bash
 # Users install by extracting to:
-~/.hermes/skills/personal-knowledge/episodic-memory/
+~/.hermes/skills/personal-knowledge/uro-oboe/
 # or
-~/AppData/Local/hermes/skills/personal-knowledge/episodic-memory/  (Windows)
+~/AppData/Local/hermes/skills/personal-knowledge/uro-oboe/  (Windows)
 
 # Then:
-skill_view(name='episodic-memory')
+skill_view(name='uro-oboe')
 ```
 
 ## Installation
 
 ### From GitHub Releases (recommended)
-1. Download `episodic-memory.zip` from [Releases](https://github.com/corekobe/episodic-memory-skill/releases)
+1. Download `uro-oboe.zip` from [Releases](https://github.com/corekobe/uro-oboe/releases)
 2. Extract to your Hermes skills directory:
-   - **Windows**: `%LOCALAPPDATA%\hermes\skills\personal-knowledge\episodic-memory\`
-   - **macOS/Linux**: `~/.hermes/skills/personal-knowledge/episodic-memory/`
-3. In Hermes: `skill_view(name='episodic-memory')`
+   - **Windows**: `%LOCALAPPDATA%\hermes\skills\personal-knowledge\uro-oboe\`
+   - **macOS/Linux**: `~/.hermes/skills/personal-knowledge/uro-oboe/`
+3. In Hermes: `skill_view(name='uro-oboe')`
 
 ### From source
 ```bash
-git clone https://github.com/corekobe/episodic-memory-skill.git
+git clone https://github.com/corekobe/uro-oboe.git
 # Move to skills directory as above
 ```
 
