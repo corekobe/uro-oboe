@@ -2,13 +2,14 @@
 Episodic Memory Tools for Hermes Agent
 
 Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall.
-Tools: memory_store, memory_recall_fuzzy, memory_fetch, memory_search_fts, memory_delete, memory_stats
+Tools: episodic_store, episodic_recall_fuzzy, episodic_fetch, episodic_search_fts, episodic_delete, episodic_stats
 """
 
 import json
 import sqlite3
 import os
 import pickle
+import threading
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple, Set
 from datetime import datetime
@@ -24,7 +25,6 @@ try:
     from sentence_transformers import SentenceTransformer
 except ImportError:
     SentenceTransformer = None
-
 
 # Configuration
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
@@ -54,6 +54,7 @@ class EpisodicMemory:
         self._idx_to_id = {}  # faiss index position -> memory_id
         self._next_faiss_idx = 0
         self._initialized = False
+        self._lock = threading.RLock()
 
     def _get_model(self):
         """Lazy load embedding model."""
@@ -64,16 +65,21 @@ class EpisodicMemory:
         return self._model
 
     def _get_db(self):
-            """Get or create database connection."""
-            if self._conn is None:
-                self._conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
-                self._conn.row_factory = sqlite3.Row
-                self._init_db()
-                # Run consistency check once after DB initialization
-                if not self._initialized:
-                    self._verify_and_repair_consistency()
-                    self._initialized = True
-            return self._conn
+        """Get or create database connection."""
+        if self._conn is None:
+            self._conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._init_db()
+        return self._conn
+
+    def _ensure_index_loaded(self):
+        """Ensure FAISS index and mappings are loaded. Call before any index operations."""
+        if self._index is None:
+            self._get_index()  # Loads index and mappings
+            # Run consistency check once after index is loaded
+            if not self._initialized:
+                self._verify_and_repair_consistency()
+                self._initialized = True
 
     def _init_db(self):
         """Initialize database schema."""
@@ -142,22 +148,25 @@ class EpisodicMemory:
         conn.commit()
 
     def _get_index(self):
-            """Get or create FAISS binary HNSW index."""
-            if self._index is None:
-                if faiss is None:
-                    raise RuntimeError("faiss-cpu not installed. Run: pip install faiss-cpu")
+        """Get or create FAISS binary HNSW index."""
+        if self._index is None:
+            if faiss is None:
+                raise RuntimeError("faiss-cpu not installed. Run: pip install faiss-cpu")
 
-                if INDEX_PATH.exists():
-                    self._index = faiss.read_index_binary(str(INDEX_PATH))
-                    self._load_mapping()
-                else:
-                    self._index = faiss.IndexBinaryHNSW(EMBEDDING_DIM, HNSW_M)
-                    self._index.hnsw.efConstruction = HNSW_EF_CONSTRUCTION
-                    self._index.hnsw.efSearch = HNSW_EF_SEARCH
-            return self._index
+            if INDEX_PATH.exists():
+                self._index = faiss.read_index_binary(str(INDEX_PATH))
+                self._load_mapping()
+            else:
+                self._index = faiss.IndexBinaryHNSW(EMBEDDING_DIM, HNSW_M)
+                self._index.hnsw.efConstruction = HNSW_EF_CONSTRUCTION
+                self._index.hnsw.efSearch = HNSW_EF_SEARCH
+        return self._index
 
     def _verify_and_repair_consistency(self):
         """Verify SQLite-FAISS consistency on startup; rebuild index if mismatched."""
+        # Ensure index is loaded first
+        self._get_index()
+
         conn = self._get_db()
         cursor = conn.cursor()
 
@@ -319,39 +328,40 @@ class EpisodicMemory:
         vec = self._embed(text)
         binary_vec = self._quantize(vec)
 
-        # Store in database
-        conn = self._get_db()
-        cursor = conn.cursor()
+        # Store in database (thread-safe)
+        with self._lock:
+            conn = self._get_db()
+            cursor = conn.cursor()
 
-        tags_json = json.dumps(tags, ensure_ascii=False)
-        metadata_json = json.dumps(metadata, ensure_ascii=False)
-        vector_blob = vec.tobytes()
+            tags_json = json.dumps(tags, ensure_ascii=False)
+            metadata_json = json.dumps(metadata, ensure_ascii=False)
+            vector_blob = vec.tobytes()
 
-        cursor.execute("""
-            INSERT INTO memories (text, tags, metadata, vector)
-            VALUES (?, ?, ?, ?)
-        """, (text, tags_json, metadata_json, vector_blob))
+            cursor.execute("""
+                INSERT INTO memories (text, tags, metadata, vector)
+                VALUES (?, ?, ?, ?)
+            """, (text, tags_json, metadata_json, vector_blob))
 
-        memory_id = cursor.lastrowid
-        conn.commit()
+            memory_id = cursor.lastrowid
+            conn.commit()
 
-        # Add to FAISS index
-        index = self._get_index()
-        binary_vec_bytes = np.packbits(binary_vec).tobytes()
-        index.add(np.frombuffer(binary_vec_bytes, dtype=np.uint8).reshape(1, -1))
+            # Add to FAISS index
+            index = self._get_index()
+            binary_vec_bytes = np.packbits(binary_vec).tobytes()
+            index.add(np.frombuffer(binary_vec_bytes, dtype=np.uint8).reshape(1, -1))
 
-        # Update mapping
-        self._id_to_idx[memory_id] = self._next_faiss_idx
-        self._idx_to_id[self._next_faiss_idx] = memory_id
-        self._next_faiss_idx += 1
+            # Update mapping
+            self._id_to_idx[memory_id] = self._next_faiss_idx
+            self._idx_to_id[self._next_faiss_idx] = memory_id
+            self._next_faiss_idx += 1
 
-        # Save mapping and index
-        cursor.execute("INSERT INTO index_mapping (memory_id, faiss_idx) VALUES (?, ?)",
-                       (memory_id, self._id_to_idx[memory_id]))
-        conn.commit()
+            # Save mapping and index
+            cursor.execute("INSERT INTO index_mapping (memory_id, faiss_idx) VALUES (?, ?)",
+                           (memory_id, self._id_to_idx[memory_id]))
+            conn.commit()
 
-        self._save_mapping()
-        self._save_index()
+            self._save_mapping()
+            self._save_index()
 
         return {
             "id": memory_id,
@@ -366,22 +376,23 @@ class EpisodicMemory:
         if not ids:
             return {"deleted": 0, "ids": []}
 
-        conn = self._get_db()
-        cursor = conn.cursor()
+        with self._lock:
+            conn = self._get_db()
+            cursor = conn.cursor()
 
-        placeholders = ','.join('?' * len(ids))
-        cursor.execute(f"""
-            UPDATE memories
-            SET is_deleted = 1, updated_at = CURRENT_TIMESTAMP
-            WHERE id IN ({placeholders})
-        """, ids)
+            placeholders = ','.join('?' * len(ids))
+            cursor.execute(f"""
+                UPDATE memories
+                SET is_deleted = 1, updated_at = CURRENT_TIMESTAMP
+                WHERE id IN ({placeholders})
+            """, ids)
 
-        deleted_count = cursor.rowcount
-        conn.commit()
+            deleted_count = cursor.rowcount
+            conn.commit()
 
-        # Note: FAISS index is NOT modified (HNSW doesn't support efficient deletion).
-        # Deleted IDs are filtered out at query time in recall_fuzzy/fetch/search_fts.
-        # For full cleanup, rebuild index via _rebuild_index_from_sqlite().
+            # Note: FAISS index is NOT modified (HNSW doesn't support efficient deletion).
+            # Deleted IDs are filtered out at query time in recall_fuzzy/fetch/search_fts.
+            # For full cleanup, rebuild index via _rebuild_index_from_sqlite().
 
         return {"deleted": deleted_count, "ids": ids}
 
@@ -411,7 +422,8 @@ class EpisodicMemory:
             tags = []
 
         # Pre-fetch valid IDs for efficient filtering (avoids N+1 queries)
-        valid_ids = self._get_valid_ids(tags) if tags else None
+        # FIX: Always compute valid_ids to filter soft-deleted memories even without tag filter
+        valid_ids = self._get_valid_ids(tags)
 
         # Generate query embedding and quantize
         query_vec = self._embed(query)
@@ -420,6 +432,7 @@ class EpisodicMemory:
         query_binary_arr = np.frombuffer(query_binary_bytes, dtype=np.uint8).reshape(1, -1)
 
         # Search index
+        self._ensure_index_loaded()
         index = self._get_index()
         if index.ntotal == 0:
             return {"results": [], "total": 0}
@@ -442,7 +455,7 @@ class EpisodicMemory:
                 continue
 
             # Apply tag filter using pre-fetched valid_ids set (O(1) lookup)
-            if valid_ids is not None and memory_id not in valid_ids:
+            if memory_id not in valid_ids:
                 continue
 
             similarity = 1.0 - (dist / max_dist)
@@ -551,6 +564,7 @@ class EpisodicMemory:
         cursor.execute("SELECT COUNT(*) as count FROM memories WHERE is_deleted = 1")
         deleted_count = cursor.fetchone()['count']
 
+        self._ensure_index_loaded()
         index = self._get_index()
 
         return {
@@ -647,60 +661,60 @@ if __name__ == "__main__":
 
     # Store some memories
     print("\n1. Storing memories...")
-    r1 = memory_store("User prefers Japanese responses in chat", tags=["preference", "language"])
+    r1 = episodic_store("User prefers Japanese responses in chat", tags=["preference", "language"])
     print(f"  Stored: {r1['id']} - {r1['text'][:50]}...")
 
-    r2 = memory_store("Project uses pytest with xdist for parallel testing", tags=["dev", "testing"])
+    r2 = episodic_store("Project uses pytest with xdist for parallel testing", tags=["dev", "testing"])
     print(f"  Stored: {r2['id']} - {r2['text'][:50]}...")
 
-    r3 = memory_store("User works on novel writing and PHP development", tags=["profile", "creative"])
+    r3 = episodic_store("User works on novel writing and PHP development", tags=["profile", "creative"])
     print(f"  Stored: {r3['id']} - {r3['text'][:50]}...")
 
-    r4 = memory_store("Ollama runs on 6GB GPU with quantized models", tags=["infrastructure", "local-llm"])
+    r4 = episodic_store("Ollama runs on 6GB GPU with quantized models", tags=["infrastructure", "local-llm"])
     print(f"  Stored: {r4['id']} - {r4['text'][:50]}...")
 
-    r5 = memory_store("Hermes config uses custom google-gemini provider for gemini-3.7-flash", tags=["config", "provider"])
+    r5 = episodic_store("Hermes config uses custom google-gemini provider for gemini-3.7-flash", tags=["config", "provider"])
     print(f"  Stored: {r5['id']} - {r5['text'][:50]}...")
 
     # Test auto_tag
     print("\n2. Testing auto_tag...")
-    r6 = memory_store("PHPのLaravelで非同期処理を書く時はキューを使う", auto_tag=True)
+    r6 = episodic_store("PHPのLaravelで非同期処理を書く時はキューを使う", auto_tag=True)
     print(f"  Stored: {r6['id']} - tags: {r6['tags']}")
 
-    r7 = memory_store("小説の冒頭で主人公の日常が崩壊する伏線を張る", auto_tag=True)
+    r7 = episodic_store("小説の冒頭で主人公の日常が崩壊する伏線を張る", auto_tag=True)
     print(f"  Stored: {r7['id']} - tags: {r7['tags']}")
 
     # Test fuzzy recall
     print("\n3. Fuzzy recall (query: 'testing preferences')...")
-    results = memory_recall_fuzzy("testing preferences", k=5, noise_ratio=0.2)
+    results = episodic_recall_fuzzy("testing preferences", k=5, noise_ratio=0.2)
     for r in results['results']:
         print(f"  ID: {r['id']}, Score: {r['score']:.3f}, Hamming: {r['hamming_distance']}")
 
     # Fetch full records
     print("\n4. Fetching full records...")
     ids = [r['id'] for r in results['results']]
-    fetched = memory_fetch(ids)
+    fetched = episodic_fetch(ids)
     for m in fetched['memories']:
         print(f"  ID: {m['id']}, Text: {m['text'][:60]}...")
         print(f"    Tags: {m['tags']}")
 
     # Test FTS search
     print("\n5. Full-text search (query: 'Ollama')...")
-    fts_results = memory_search_fts("Ollama", k=3)
+    fts_results = episodic_search_fts("Ollama", k=3)
     for m in fts_results['memories']:
         print(f"  ID: {m['id']}, Text: {m['text'][:60]}...")
 
     # Test delete
     print("\n6. Soft-delete test...")
-    del_result = memory_delete([r1['id']])
+    del_result = episodic_delete([r1['id']])
     print(f"  Deleted: {del_result['deleted']} memories")
     # Verify deleted memory is excluded
-    fetched_after = memory_fetch([r1['id']])
+    fetched_after = episodic_fetch([r1['id']])
     print(f"  Fetch after delete: {len(fetched_after['memories'])} memories (should be 0)")
 
     # Stats
     print("\n7. Statistics:")
-    stats = memory_stats()
+    stats = episodic_stats()
     for k, v in stats.items():
         print(f"  {k}: {v}")
 

@@ -51,7 +51,7 @@ All notable changes to this project will be documented in this format.
 - Core episodic memory system with 1-bit quantized FAISS binary HNSW
 - Three tools: `memory_store`, `memory_recall_fuzzy`, `memory_fetch`
 - SQLite with FTS5 virtual table for full-text search
-- 1-bit quantization: 384-dim float32 → 384-bit binary via median threshold
+- 1-bit quantization: 384-dim float32 → 384-bit binary via sign-only quantization `(vec > 0)`
 - Noise injection parameter (`noise_ratio`) for creative serendipity
 - Tag-based filtering at SQL level
 - Cross-session persistence (SQLite + FAISS index + mapping)

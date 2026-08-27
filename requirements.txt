@@ -1,8 +1,8 @@
 # Episodic Memory Skill Dependencies
 
 # Core dependencies (auto-installed by Hermes on first skill load)
-faiss-cpu>=1.15.0
-sentence-transformers>=6.0.0
+faiss-cpu>=1.15.0  # Note: binary wheels may not exist for ARM/macOS; see faiss docs for alternatives
+sentence-transformers>=6.0.0  # Downloads ~90MB model (all-MiniLM-L6-v2) on first run
 numpy>=1.24.0
 
 # Standard library (no install needed)

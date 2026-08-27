@@ -93,7 +93,7 @@ Enable with `auto_tag=True`. Keywords map to:
 
 ## Persistence
 
-Data lives in `skills/personal-knowledge/episodic-memory/data/`:
+Data lives in `skills/personal-knowledge/uro-oboe/data/`:
 - `episodic_memory.db` — SQLite (FTS5, tags, vectors, metadata)
 - `episodic_memory_binary.hnsw` — FAISS IndexBinaryHNSW
 - `episodic_memory_meta.pkl` — ID ↔ FAISS index mapping

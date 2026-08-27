@@ -1,10 +1,11 @@
 ---
 name: uro-oboe
 description: "Uro-oboe (うろ覚え): Personal episodic memory with 1-bit quantized FAISS binary HNSW for fuzzy recall."
-version: "0.2.0"
+version: "0.2.1"
 author: Hermes Agent
 license: MIT
 tags: [memory, episodic, faiss, sqlite, vector-search, quantization, fuzzy-recall, 1bit, hnsw]
+platforms: ["linux", "darwin", "win32"]
 tools:
   - episodic_store
   - episodic_recall_fuzzy
